@@ -9,7 +9,9 @@ WORKDIR /usr/local/app
 ENV NPM_CONFIG_FETCH_RETRIES=5 \
     NPM_CONFIG_FETCH_RETRY_MINTIMEOUT=2000 \
     NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT=20000 \
-    NPM_CONFIG_FETCH_TIMEOUT=60000
+    NPM_CONFIG_FETCH_TIMEOUT=60000 \
+    NPM_CONFIG_AUDIT=false \
+    NPM_CONFIG_FUND=false
 ###################################################
 # Stage: sqlite3-build
 #
@@ -21,7 +23,9 @@ ENV NPM_CONFIG_FETCH_RETRIES=5 \
 FROM base AS sqlite3-build
 COPY backend/package.json backend/package-lock.json ./
 COPY .npmrc .
-RUN npm ci && cd node_modules/sqlite3 && ../.bin/node-gyp rebuild
+# Diagnostic: if npm ci fails, print the tail of npm's debug log in the Harness logs.
+RUN (npm ci || (echo '=== npm debug log ==='; tail -n 80 /root/.npm/_logs/*-debug-0.log; exit 1)) \
+    && cd node_modules/sqlite3 && ../.bin/node-gyp rebuild
 
 ################## CLIENT STAGES ##################
 
