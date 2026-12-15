@@ -25,7 +25,7 @@ COPY backend/package.json backend/package-lock.json ./
 COPY .npmrc .
 # Diagnostic: if npm ci fails, print the tail of npm's debug log in the Harness logs.
 RUN (npm ci || (echo '=== npm debug log ==='; tail -n 80 /root/.npm/_logs/*-debug-0.log; exit 1)) \
-    && cd node_modules/sqlite3 && ../.bin/node-gyp rebuild
+    && cd node_modules/sqlite3 && ../.bin/node-gyp rebuild --nodedir=/usr/local
 
 ################## CLIENT STAGES ##################
 
