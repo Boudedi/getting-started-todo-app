@@ -35,3 +35,14 @@ pipeline:
                   spec:
                     shell: Sh
                     command: cd backend && npm ci && npm test
+              - step:
+                  type: BuildAndPushDockerRegistry
+                  name: Build and Push
+                  identifier: Build_and_Push
+                  spec:
+                    connectorRef: DockerHubgettingstarted
+                    repo: mehdibouheddi/todo-app
+                    tags:
+                      - <+pipeline.sequenceId>
+                      - latest
+                    caching: false
