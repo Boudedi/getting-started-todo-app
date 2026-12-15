@@ -19,6 +19,9 @@ ENV NPM_CONFIG_FETCH_RETRIES=5 \
 # since there are common steps needed for each.
 ###################################################
 FROM base AS client-base
+# Wait for sqlite3-build to finish so the npm installs don't run in parallel
+# (avoids stalls through the Harness Cloud egress proxy). Not part of the image.
+COPY --from=sqlite3-build /usr/local/app/package.json /tmp/.wait-sqlite3
 COPY client/package.json client/package-lock.json ./
 COPY .npmrc .
 RUN npm ci
@@ -71,6 +74,9 @@ RUN npm ci && cd node_modules/sqlite3 && ../.bin/node-gyp rebuild
 # there are common steps needed for each.
 ###################################################
 FROM base AS backend-dev
+# Wait for client-base to finish so the npm installs don't run in parallel.
+# Not part of the image.
+COPY --from=client-base /usr/local/app/package.json /tmp/.wait-client
 COPY backend/package.json backend/package-lock.json ./
 COPY .npmrc .
 RUN npm ci
