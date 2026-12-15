@@ -23,8 +23,14 @@ ENV NPM_CONFIG_FETCH_RETRIES=5 \
 FROM base AS sqlite3-build
 COPY backend/package.json backend/package-lock.json ./
 COPY .npmrc .
+# Optional TLS CA (certs/harness-ca.crt): on Harness Cloud the egress proxy
+# re-signs TLS traffic, so npm must trust its CA. The CA is only bind-mounted
+# for the duration of the RUN: it is never copied into an image layer. When the
+# file is absent (local builds), nothing changes.
 # Diagnostic: if npm ci fails, print the tail of npm's debug log in the Harness logs.
-RUN (npm ci || (echo '=== npm debug log ==='; tail -n 80 /root/.npm/_logs/*-debug-0.log; exit 1)) \
+RUN --mount=type=bind,source=certs,target=/certs \
+    [ ! -f /certs/harness-ca.crt ] || export NODE_EXTRA_CA_CERTS=/certs/harness-ca.crt; \
+    (npm ci || (echo '=== npm debug log ==='; tail -n 80 /root/.npm/_logs/*-debug-0.log; exit 1)) \
     && cd node_modules/sqlite3 && ../.bin/node-gyp rebuild --nodedir=/usr/local
 
 ################## CLIENT STAGES ##################
@@ -41,7 +47,9 @@ FROM base AS client-base
 COPY --from=sqlite3-build /usr/local/app/package.json /tmp/.wait-sqlite3
 COPY client/package.json client/package-lock.json ./
 COPY .npmrc .
-RUN npm ci
+RUN --mount=type=bind,source=certs,target=/certs \
+    [ ! -f /certs/harness-ca.crt ] || export NODE_EXTRA_CA_CERTS=/certs/harness-ca.crt; \
+    npm ci
 COPY client/.eslintrc.cjs client/index.html client/vite.config.js ./
 COPY client/public ./public
 COPY client/src ./src
@@ -83,7 +91,9 @@ FROM base AS backend-dev
 COPY --from=client-base /usr/local/app/package.json /tmp/.wait-client
 COPY backend/package.json backend/package-lock.json ./
 COPY .npmrc .
-RUN npm ci
+RUN --mount=type=bind,source=certs,target=/certs \
+    [ ! -f /certs/harness-ca.crt ] || export NODE_EXTRA_CA_CERTS=/certs/harness-ca.crt; \
+    npm ci
 COPY --from=sqlite3-build /usr/local/app/node_modules/sqlite3/build \
     ./node_modules/sqlite3/build
 COPY backend/spec ./spec
@@ -113,7 +123,9 @@ FROM base AS final
 ENV NODE_ENV=production
 COPY --from=test /usr/local/app/package.json /usr/local/app/package-lock.json ./
 COPY .npmrc .
-RUN npm ci --production && \
+RUN --mount=type=bind,source=certs,target=/certs \
+    [ ! -f /certs/harness-ca.crt ] || export NODE_EXTRA_CA_CERTS=/certs/harness-ca.crt; \
+    npm ci --production && \
     npm cache clean --force
 COPY --from=sqlite3-build /usr/local/app/node_modules/sqlite3/build \
     ./node_modules/sqlite3/build

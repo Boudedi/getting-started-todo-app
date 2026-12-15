@@ -128,3 +128,5 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+# CA copied in by CI at build time (never commit)
+certs/*.crt
