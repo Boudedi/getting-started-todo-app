@@ -1,0 +1,14 @@
+inputSet:
+  name: InputSetBuild
+  identifier: InputSetBuild
+  orgIdentifier: default
+  projectIdentifier: default_project
+  pipeline:
+    identifier: pipelinegettingstartedtodoapp
+    properties:
+      ci:
+        codebase:
+          build:
+            type: branch
+            spec:
+              branch: <+trigger.branch>
