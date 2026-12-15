@@ -1,6 +1,6 @@
 ###################################################
 # Stage: base
-# 
+#
 # This base stage ensures all other stages are using the same base image
 # and provides common configuration for all stages, such as the working dir.
 ###################################################
@@ -10,6 +10,19 @@ ENV NPM_CONFIG_FETCH_RETRIES=5 \
     NPM_CONFIG_FETCH_RETRY_MINTIMEOUT=2000 \
     NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT=20000 \
     NPM_CONFIG_FETCH_TIMEOUT=60000
+###################################################
+# Stage: sqlite3-build
+#
+# Compiles the sqlite3 native binary in an isolated stage so that the
+# backend stages can use ignore-scripts=true without breaking sqlite3.
+# Only the compiled artifact is copied across — the scripts never land
+# in any shipped image layer.
+###################################################
+FROM base AS sqlite3-build
+COPY backend/package.json backend/package-lock.json ./
+COPY .npmrc .
+RUN npm ci && cd node_modules/sqlite3 && ../.bin/node-gyp rebuild
+
 ################## CLIENT STAGES ##################
 
 ###################################################
@@ -31,8 +44,8 @@ COPY client/src ./src
 
 ###################################################
 # Stage: client-dev
-# 
-# This stage is used for development of the client application. It sets 
+#
+# This stage is used for development of the client application. It sets
 # the default command to start the Vite development server.
 ###################################################
 FROM client-base AS client-dev
@@ -53,19 +66,6 @@ RUN npm run build
 ###################################################
 ################  BACKEND STAGES  #################
 ###################################################
-
-###################################################
-# Stage: sqlite3-build
-#
-# Compiles the sqlite3 native binary in an isolated stage so that the
-# backend stages can use ignore-scripts=true without breaking sqlite3.
-# Only the compiled artifact is copied across — the scripts never land
-# in any shipped image layer.
-###################################################
-FROM base AS sqlite3-build
-COPY backend/package.json backend/package-lock.json ./
-COPY .npmrc .
-RUN npm ci && cd node_modules/sqlite3 && ../.bin/node-gyp rebuild
 
 ###################################################
 # Stage: backend-base
