@@ -36,6 +36,21 @@ pipeline:
                     shell: Sh
                     command: cd backend && npm ci && npm test
               - step:
+                  type: Run
+                  name: Diagnose CA
+                  identifier: Diagnose_CA
+                  spec:
+                    shell: Sh
+                    command: |-
+                      echo "=== /usr/local/share/ca-certificates ==="
+                      ls -la /usr/local/share/ca-certificates/ 2>&1
+                      echo "=== harness/egress in /etc/ssl/certs ==="
+                      ls -la /etc/ssl/certs 2>&1 | grep -i -E "harness|egress" || echo "none"
+                      echo "=== env ==="
+                      env | grep -i -E "ca_|cert|ssl" | sed -E 's#(://)[^@/]*@#\1***@#' || true
+                      echo "=== npm cafile ==="
+                      npm config get cafile
+              - step:
                   type: BuildAndPushDockerRegistry
                   name: Build and Push
                   identifier: Build_and_Push
