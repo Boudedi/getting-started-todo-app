@@ -6,7 +6,10 @@
 ###################################################
 FROM node:22 AS base
 WORKDIR /usr/local/app
-
+ENV NPM_CONFIG_FETCH_RETRIES=5 \
+    NPM_CONFIG_FETCH_RETRY_MINTIMEOUT=20000 \
+    NPM_CONFIG_FETCH_RETRY_MAXTIMEOUT=120000 \
+    NPM_CONFIG_FETCH_TIMEOUT=300000
 ################## CLIENT STAGES ##################
 
 ###################################################
